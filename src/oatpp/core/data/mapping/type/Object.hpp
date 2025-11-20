@@ -26,6 +26,8 @@
 #define oatpp_data_type_Object_hpp
 
 #include "./Type.hpp"
+#include <functional>
+#include <map>
 
 #include "./Any.hpp"
 #include "./Primitive.hpp"
@@ -112,6 +114,10 @@ public:
        * &l:Property::TypeSelector;.
        */
       TypeSelector* typeSelector = nullptr;
+      /**
+       * Type enumerator for OAS3 oneOf support.
+       */
+      void (*typeEnumerator)(std::map<std::string, const Type*>& types) = nullptr;
 
     };
 
@@ -233,6 +239,7 @@ namespace __class {
       virtual const type::BaseObject::Properties* getProperties() const = 0;
 
     };
+
 
   public:
 
@@ -482,6 +489,41 @@ public:
   }
 
 };
+
+template<typename T, typename = void>
+struct has_type_selector_enumerator_value : std::false_type {};
+
+template<typename T>
+struct has_type_selector_enumerator_value<T, std::void_t<
+    decltype(T::TYPE_SELECTOR_ENUMERATOR_value())
+    >> : std::true_type {};
+
+
+
+
+// Type-erased runtime enumerateTypesForSelector for OpenAPI oneOf support
+inline void enumerateTypesForSelectorErased(
+    const oatpp::data::mapping::type::Type* objType,
+    const std::string& fieldName,
+    const std::function<void(const oatpp::data::mapping::type::Type*, const std::string&)>& fn
+) {
+    using namespace oatpp::data::mapping::type;
+    if (!objType || !objType->polymorphicDispatcher) return;
+    const auto* props = static_cast<const __class::AbstractObject::PolymorphicDispatcher*>(objType->polymorphicDispatcher)->getProperties();
+    if (!props) return;
+    auto it = props->getMap().find(fieldName);
+    if (it != props->getMap().end()) {
+        const BaseObject::Property* prop = it->second;
+        // Try to enumerate using static method if available
+        // This requires the caller to know the DTO type and call the static enumerator
+        // Otherwise, fallback to typeSelector
+        if (prop && prop->info.typeSelector) {
+            const Type* t = prop->info.typeSelector->selectType(nullptr);
+            fn(t, fieldName);
+        }
+    }
+}
+
   
 }}}}
 

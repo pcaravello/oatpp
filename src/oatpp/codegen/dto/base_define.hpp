@@ -161,6 +161,15 @@ static bool Z__PROPERTY_INIT_##NAME(int, int) { \
 } \
 \
 const oatpp::Type* Z__PROPERTY_TYPE_SELECTOR_METHOD_##NAME()
+#define DTO_FIELD_TYPE_SELECTOR_ENUMERATOR(NAME) \
+  static void Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME(std::map<std::string, const oatpp::Type*>& types)
+
+#define DTO_FIELD_TYPE_SELECTOR_ENUMERATOR_INIT(NAME) \
+  static bool Z__PROPERTY_ENUMERATOR_INIT_##NAME() { \
+    Z__PROPERTY_SINGLETON_##NAME()->info.typeEnumerator = &Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME; \
+    return true; \
+  } \
+  inline static bool Z__PROPERTY_ENUMERATOR_PROXY_##NAME = Z__PROPERTY_ENUMERATOR_INIT_##NAME();
 
 // FOR EACH
 
