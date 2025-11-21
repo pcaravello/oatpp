@@ -56,6 +56,22 @@ public:
   class Property {
   public:
 
+
+      class TypeEnumerator {
+      public:
+          virtual ~TypeEnumerator() = default;
+          
+          virtual void enumerateTypes(BaseObject* self,std::unordered_map<std::string, const Type*>& types) const = 0;
+      };
+
+      template<class DTOType>
+      class FieldTypeEnumerator : public TypeEnumerator {
+      public :
+        void enumerateTypes(BaseObject* self, std::unordered_map<std::string, const Type*>& types) const override {
+          enumerateFieldTypes(static_cast<DTOType*>(self), types);
+        }
+		virtual void enumerateFieldTypes(DTOType* self, std::unordered_map<std::string, const Type*>& types) const = 0;
+      };
     /**
      * Property Type Selector.
      */
@@ -74,6 +90,7 @@ public:
        */
       virtual const type::Type* selectType(BaseObject* self) = 0;
     };
+
 
     template<class DTOType>
     class FieldTypeSelector : public TypeSelector {
@@ -117,7 +134,7 @@ public:
       /**
        * Type enumerator for OAS3 oneOf support.
        */
-      void (*typeEnumerator)(std::map<std::string, const Type*>& types) = nullptr;
+      TypeEnumerator* typeEnumerator = nullptr;
 
     };
 
@@ -490,39 +507,6 @@ public:
 
 };
 
-template<typename T, typename = void>
-struct has_type_selector_enumerator_value : std::false_type {};
-
-template<typename T>
-struct has_type_selector_enumerator_value<T, std::void_t<
-    decltype(T::TYPE_SELECTOR_ENUMERATOR_value())
-    >> : std::true_type {};
-
-
-
-
-// Type-erased runtime enumerateTypesForSelector for OpenAPI oneOf support
-inline void enumerateTypesForSelectorErased(
-    const oatpp::data::mapping::type::Type* objType,
-    const std::string& fieldName,
-    const std::function<void(const oatpp::data::mapping::type::Type*, const std::string&)>& fn
-) {
-    using namespace oatpp::data::mapping::type;
-    if (!objType || !objType->polymorphicDispatcher) return;
-    const auto* props = static_cast<const __class::AbstractObject::PolymorphicDispatcher*>(objType->polymorphicDispatcher)->getProperties();
-    if (!props) return;
-    auto it = props->getMap().find(fieldName);
-    if (it != props->getMap().end()) {
-        const BaseObject::Property* prop = it->second;
-        // Try to enumerate using static method if available
-        // This requires the caller to know the DTO type and call the static enumerator
-        // Otherwise, fallback to typeSelector
-        if (prop && prop->info.typeSelector) {
-            const Type* t = prop->info.typeSelector->selectType(nullptr);
-            fn(t, fieldName);
-        }
-    }
-}
 
   
 }}}}

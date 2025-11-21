@@ -154,22 +154,29 @@ public: \
   } \
 }; \
 \
+\
+class Z__PROPERTY_TYPE_ENUMERATOR_##NAME : public oatpp::BaseObject::Property::FieldTypeEnumerator<Z__CLASS> { \
+public: \
+  void enumerateFieldTypes(Z__CLASS* self, std::unordered_map<std::string, const oatpp::Type*>& types) const override { \
+    return self->Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME(types); \
+  } \
+}; \
+\
 static bool Z__PROPERTY_INIT_##NAME(int, int) { \
   Z__PROPERTY_INIT_##NAME(1); /* call property info initialization */ \
   Z__PROPERTY_SINGLETON_##NAME()->info.typeSelector = new Z__PROPERTY_TYPE_SELECTOR_##NAME(); \
+  Z__PROPERTY_SINGLETON_##NAME()->info.typeEnumerator = new Z__PROPERTY_TYPE_ENUMERATOR_##NAME(); /* type enumerator patch */\
   return true; \
 } \
 \
 const oatpp::Type* Z__PROPERTY_TYPE_SELECTOR_METHOD_##NAME()
-#define DTO_FIELD_TYPE_SELECTOR_ENUMERATOR(NAME) \
-  static void Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME(std::map<std::string, const oatpp::Type*>& types)
 
-#define DTO_FIELD_TYPE_SELECTOR_ENUMERATOR_INIT(NAME) \
-  static bool Z__PROPERTY_ENUMERATOR_INIT_##NAME() { \
-    Z__PROPERTY_SINGLETON_##NAME()->info.typeEnumerator = &Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME; \
-    return true; \
-  } \
-  inline static bool Z__PROPERTY_ENUMERATOR_PROXY_##NAME = Z__PROPERTY_ENUMERATOR_INIT_##NAME();
+
+#define DTO_FIELD_TYPE_SELECTOR_ENUMERATOR(NAME) \
+ void Z__PROPERTY_TYPE_ENUMERATOR_METHOD_##NAME(std::unordered_map<std::string, const oatpp::Type*>& types)
+
+#define DTO_FIELD_TYPE_ENUMERATOR(NAME,TYPE) \
+	types.insert(std::make_pair(#NAME,TYPE::Class::getType()));
 
 // FOR EACH
 
